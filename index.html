@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Запуск бота…</title>
+  <meta name="description" content="Беларуская мова 8 клас — открой бота в Telegram" />
+  <meta name="theme-color" content="#0aff6c" />
+  <meta property="og:title" content="Беларуская мова · Тэсты" />
+  <meta property="og:description" content="Открываю бота в Telegram…" />
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --panel: #0e1216;
+      --text: #b8ffd5;
+      --accent: #0aff6c;
+      --muted: #5f7a6b;
+      --danger: #ff5f57;
+      --warn: #febc2e;
+      --ok: #28c840;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: radial-gradient(1200px 600px at 70% 10%, #0d1416 0%, #0b0d10 60%, #090a0c 100%);
+      color: var(--text);
+      font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .term {
+      width: min(900px, 92vw);
+      height: min(520px, 80vh);
+      background: var(--panel);
+      border: 1px solid #101820;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.03);
+      display: grid;
+      grid-template-rows: 42px 1fr 64px;
+      position: relative;
+      overflow: hidden;
+    }
+    .titlebar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      background: linear-gradient(180deg, #12181f, #0e1216);
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot.red { background: var(--danger); }
+    .dot.yellow { background: var(--warn); }
+    .dot.green { background: var(--ok); }
+    .title {
+      margin-left: 6px;
+      color: #9adab5;
+      font-weight: 600;
+      letter-spacing: .3px;
+      user-select: none;
+    }
+    .screen {
+      padding: 16px;
+      overflow: auto;
+      scrollbar-width: thin;
+      position: relative;
+      text-shadow: 0 0 6px rgba(10,255,108,.2);
+    }
+    .scan {
+      pointer-events: none;
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(
+        180deg,
+        rgba(255,255,255,.03) 0px,
+        rgba(255,255,255,.03) 1px,
+        transparent 2px,
+        transparent 4px
+      );
+      animation: flicker 6s infinite linear;
+    }
+    @keyframes flicker {
+      0%,100% { opacity: .15; }
+      50% { opacity: .12; }
+    }
+    .line { white-space: pre-wrap; }
+    .muted { color: var(--muted); }
+    .ok { color: var(--accent); }
+    .warn { color: #ffd166; }
+    .error { color: #ff7b72; }
+    .prompt::before { content: "user@host:~$ "; color: #8bd8b0; }
+    .cursor { display: inline-block; width: 8px; height: 1.1em; background: var(--accent); margin-left: 4px; animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .footer {
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-top: 1px solid rgba(255,255,255,.06);
+      background: linear-gradient(180deg, #0e1216, #0b0d10);
+    }
+    .btn {
+      appearance: none; border: 1px solid #1b2b22; color: #04170d;
+      background: linear-gradient(180deg, #14ff80, #08e06d);
+      padding: 10px 14px; border-radius: 8px; font-weight: 700; letter-spacing: .3px;
+      box-shadow: 0 6px 20px rgba(10,255,108,.25), inset 0 0 0 1px rgba(255,255,255,.35);
+      cursor: pointer;
+    }
+    .btn.secondary {
+      background: transparent; color: #b8ffd5; border-color: #21302a;
+      box-shadow: none;
+    }
+    .links { display: flex; gap: 10px; flex-wrap: wrap; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .small { font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="term">
+    <div class="titlebar">
+      <div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div>
+      <div class="title">Terminal — redirect to Telegram bot</div>
+    </div>
+
+    <div class="screen" id="screen">
+      <div class="scan"></div>
+      <div id="out"></div>
+    </div>
+
+    <div class="footer">
+      <div class="links small">
+        <span>Не открылось? Жми:</span>
+        <button id="openBtn" class="btn">Открыть в Telegram</button>
+        <button id="copyBtn" class="btn secondary">Скопировать ссылку</button>
+      </div>
+      <div class="small" id="status">Готовлю запуск…</div>
+    </div>
+  </div>
+
+  <noscript>
+    <div style="position:fixed;inset:0;display:grid;place-items:center;background:#0b0d10;color:#b8ffd5;">
+      У вас отключён JavaScript. Откройте бота: <a href="https://t.me/kallcode_help_robot" style="color:#0aff6c">https://t.me/kallcode_help_robot</a>
+    </div>
+  </noscript>
+
+  <script>
+    // ========= НАСТРОЙКИ =========
+    const BOT_USERNAME = "kallcode_help_robot";
+    const START_PARAM = "web";              
+    const AUTO_REDIRECT_DELAY = 900;        
+    // =============================
+
+    const deepLink = `tg://resolve?domain=${BOT_USERNAME}${START_PARAM ? `&start=${encodeURIComponent(START_PARAM)}` : ""}`;
+    const webLink  = `https://t.me/${BOT_USERNAME}${START_PARAM ? `?start=${encodeURIComponent(START_PARAM)}` : ""}`;
+
+    const out = document.getElementById("out");
+    const statusEl = document.getElementById("status");
+    const openBtn= document.getElementById("openBtn");
+    const copyBtn = document.getElementById("copyBtn");
+
+    function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+    function addLine(text, cls=""){
+      const div = document.createElement("div");
+      div.className = `line ${cls}`;
+      div.textContent = text;
+      out.appendChild(div);
+      out.parentElement.scrollTop = out.parentElement.scrollHeight;
+      return div;
+    }
+    async function typeLine(text, cls="prompt"){
+      const div = document.createElement("div");
+      div.className = `line ${cls}`;
+      out.appendChild(div);
+      const cur = document.createElement("span");
+      cur.className = "cursor";
+      for (let i=0; i<text.length; i++){
+        div.textContent += text[i];
+        out.parentElement.scrollTop = out.parentElement.scrollHeight;
+        await sleep(18 + Math.random()*22);
+      }
+      div.appendChild(cur);
+      await sleep(250);
+      cur.remove();
+      return div;
+    }
+
+    function openTelegram(){
+      // Пытаемся открыть приложение, если не выйдет — падаем на web
+      let fallback = setTimeout(() => {
+        window.location.assign(webLink);
+      }, 1200);
+      try {
+        window.location.assign(deepLink);
+      } catch(e) {
+        clearTimeout(fallback);
+        window.location.assign(webLink);
+      }
+    }
+
+    openBtn.addEventListener("click", openTelegram);
+    copyBtn.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(webLink); statusEl.textContent = "Ссылка скопирована"; }
+      catch { statusEl.textContent = "Не удалось скопировать"; }
+      setTimeout(() => statusEl.textContent = "Готовлю запуск…", 1200);
+    });
+
+    (async function run(){
+      addLine("Launching terminal…", "muted");
+      await sleep(200);
+
+      await typeLine(`curl -I https://t.me/${BOT_USERNAME}`);
+      addLine("HTTP/2 200 OK", "ok");
+      addLine(`location: tg://resolve?domain=${BOT_USERNAME}${START_PARAM ? "&start="+START_PARAM : ""}`, "muted");
+      await sleep(300);
+
+      await typeLine("checking Telegram client…");
+      addLine("client: found (preferred)", "ok");
+      await sleep(250);
+
+      for (let i=3;i>0;i--){
+        addLine(`redirect in ${i}…`, "warn");
+        await sleep(300);
+      }
+      addLine("opening Telegram…", "ok");
+      statusEl.textContent = "Открываю Telegram…";
+
+      setTimeout(openTelegram, AUTO_REDIRECT_DELAY);
+    })();
+  </script>
+</body>
+</html>
